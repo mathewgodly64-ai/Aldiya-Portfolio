@@ -24,7 +24,6 @@
       --container-width: min(1180px, 92%);
       --section-space: clamp(3rem, 8vw, 6rem);
       --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-      --scroll-offset: 100px;
     }
 
     * {
@@ -33,19 +32,9 @@
       box-sizing: border-box;
     }
 
-    @media (prefers-reduced-motion: no-preference) {
-      html {
-        scroll-behavior: smooth;
-      }
-    }
-
     html {
-      scroll-padding-top: var(--scroll-offset);
-    }
-
-    main section[id],
-    footer[id] {
-      scroll-margin-top: var(--scroll-offset);
+      scroll-behavior: smooth;
+      scroll-padding-top: 92px;
     }
 
     body {
@@ -55,7 +44,6 @@
       line-height: 1.6;
       overflow-x: hidden;
       min-height: 100vh;
-      overscroll-behavior-y: contain;
     }
 
     img {
@@ -495,25 +483,12 @@
       color: #fff7f7;
     }
 
-    /* SCROLL REVEAL (replays when scrolling up / down past the element) */
+    /* SCROLL REVEAL */
     .reveal {
       opacity: 0;
+      transform: translateY(44px);
       transition: opacity 0.75s var(--ease), transform 0.75s var(--ease);
       will-change: opacity, transform;
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-      .reveal.enter-below:not(.active) {
-        transform: translateY(40px);
-      }
-
-      .reveal.enter-above:not(.active) {
-        transform: translateY(-40px);
-      }
-
-      .reveal:not(.enter-below):not(.enter-above):not(.active) {
-        transform: translateY(44px);
-      }
     }
 
     .reveal.active {
@@ -600,34 +575,9 @@
       .poster-card::after {
         display: none;
       }
-
-      .designer-img {
-        max-width: min(400px, 88vw);
-        padding: clamp(0.65rem, 4vw, 1.05rem);
-        border-width: 2px;
-        background: radial-gradient(ellipse 90% 80% at 50% 35%, rgba(255, 255, 255, 0.08), transparent 60%);
-      }
-
-      .designer-img img {
-        aspect-ratio: 4 / 5;
-        width: 100%;
-        max-height: min(56vh, 420px);
-        object-fit: contain;
-        object-position: center 12%;
-      }
     }
 
     @media (max-width: 460px) {
-      .designer-img {
-        max-width: min(340px, 86vw);
-        padding: clamp(0.55rem, 3.5vw, 0.85rem);
-      }
-
-      .designer-img img {
-        max-height: min(50vh, 360px);
-        object-position: center 10%;
-      }
-
       .tool-grid {
         grid-template-columns: 1fr;
       }
@@ -758,47 +708,33 @@
     const navLinks = document.querySelectorAll(".nav-link");
     const sections = document.querySelectorAll("main section[id], footer[id]");
 
-    const prefersReduceMotion =
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    const setRevealSlideDir = (el, entry) => {
-      if (prefersReduceMotion) return;
-      const zone = window.innerHeight * 0.22;
-      const entersFromBelow = entry.boundingClientRect.top >= zone;
-      el.classList.toggle("enter-below", entersFromBelow);
-      el.classList.toggle("enter-above", !entersFromBelow);
-    };
-
     const revealObserver = new IntersectionObserver(
-      (entries) => {
+      (entries, observer) => {
         entries.forEach((entry) => {
-          const el = entry.target;
           if (entry.isIntersecting) {
-            setRevealSlideDir(el, entry);
-            el.classList.add("active");
-          } else {
-            el.classList.remove("active", "enter-below", "enter-above");
+            entry.target.classList.add("active");
+            observer.unobserve(entry.target);
           }
         });
       },
       {
-        rootMargin: "0px 0px -11% 0px",
-        threshold: 0,
+        threshold: 0.15,
       }
     );
 
     revealItems.forEach((item) => revealObserver.observe(item));
 
     const skillObserver = new IntersectionObserver(
-      (entries) => {
+      (entries, observer) => {
         entries.forEach((entry) => {
-          entry.target.classList.toggle("animate", entry.isIntersecting);
+          if (entry.isIntersecting) {
+            entry.target.classList.add("animate");
+            observer.unobserve(entry.target);
+          }
         });
       },
       {
-        rootMargin: "0px 0px -12% 0px",
-        threshold: 0,
+        threshold: 0.35,
       }
     );
 
@@ -818,39 +754,12 @@
         });
       },
       {
-        rootMargin: "-22% 0px -48% 0px",
+        rootMargin: "-35% 0px -55% 0px",
         threshold: 0,
       }
     );
 
     sections.forEach((section) => sectionObserver.observe(section));
-
-    const navWrap = document.querySelector(".site-nav-wrap");
-    const syncScrollOffset = () => {
-      if (!navWrap) return;
-      const gap = 12;
-      const px = Math.ceil(navWrap.getBoundingClientRect().height + gap);
-      document.documentElement.style.setProperty("--scroll-offset", `${px}px`);
-    };
-
-    syncScrollOffset();
-    window.addEventListener("resize", syncScrollOffset);
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(syncScrollOffset).catch(() => {});
-    }
-
-    document.querySelectorAll(".site-nav a[href^='#']").forEach((link) => {
-      link.addEventListener("click", (e) => {
-        const href = link.getAttribute("href");
-        if (!href || href === "#") return;
-        const target = document.querySelector(href);
-        if (!target) return;
-        e.preventDefault();
-        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-        history.pushState(null, "", href);
-      });
-    });
   </script>
 </body>
 </html>
